@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: novagrid-unsigned-2000026-46504716343
+      TAG: novagrid-transfer-aab-2000026-verified
       EXPECTED_SHA256: 1d9c5bcb4de78cbe9d38bfadeea4331a785242436de6fbadf2f3baa21db0e1a2
     steps:
       - name: Retrieve precisely the previous successful QA export
