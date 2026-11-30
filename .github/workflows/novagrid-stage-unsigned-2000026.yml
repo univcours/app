@@ -35,9 +35,14 @@ jobs:
           set -euo pipefail
           if gh release view "$TAG" --repo univcours/app >/dev/null 2>&1; then
             mkdir -p existing
-            gh release download "$TAG" --repo univcours/app --pattern NovaGrid-Cosmic-Play-UNSIGNED.aab --dir existing
-            echo "$EXPECTED_SHA256  existing/NovaGrid-Cosmic-Play-UNSIGNED.aab" | sha256sum -c
-            echo 'Existing verified unsigned signing handoff reused.'
+            if gh release download "$TAG" --repo univcours/app --pattern NovaGrid-Cosmic-Play-UNSIGNED.aab --dir existing; then
+              echo "$EXPECTED_SHA256  existing/NovaGrid-Cosmic-Play-UNSIGNED.aab" | sha256sum -c
+              echo 'Existing verified unsigned handoff reused.'
+            else
+              echo 'Partial release found without asset: safely completing exact verified upload.'
+              gh release upload "$TAG" source/NovaGrid-Cosmic-Play-UNSIGNED.aab --repo univcours/app
+            fi
+            gh release edit "$TAG" --repo univcours/app --draft=false
           else
             gh release create "$TAG" source/NovaGrid-Cosmic-Play-UNSIGNED.aab --repo univcours/app --target novagrid-cosmic-edition-20261108 --prerelease --title 'NovaGrid 2000026 unsigned verified signing handoff (NOT FOR PLAY)' --notes 'Source run 46504716343. Exact SHA256 verified. Not signed; NOT a Google Play release. For original NovaGrid upload-key signer only.'
           fi
