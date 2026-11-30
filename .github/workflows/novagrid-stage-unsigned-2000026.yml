@@ -1,0 +1,44 @@
+name: NovaGrid 2000026 - exact unsigned AAB signing handoff
+on:
+  push:
+    branches: [novagrid-cosmic-edition-20261108]
+    paths:
+      - '.github/workflows/novagrid-stage-unsigned-2000026.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: novagrid-exact-unsigned-2000026
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: novagrid-unsigned-2000026-46504716343
+      EXPECTED_SHA256: 1d9c5bcb4de78cbe9d38bfadeea4331a785242436de6fbadf2f3baa21db0e1a2
+    steps:
+      - name: Retrieve precisely the previous successful QA export
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p source
+          gh run download 46504716343 --repo univcours/app --name novagrid-cosmic-UNSIGNED-not-for-play --dir source
+          test -s source/NovaGrid-Cosmic-Play-UNSIGNED.aab
+          echo "$EXPECTED_SHA256  source/NovaGrid-Cosmic-Play-UNSIGNED.aab" | sha256sum -c
+          unzip -Z -1 source/NovaGrid-Cosmic-Play-UNSIGNED.aab | grep -Fx base/manifest/AndroidManifest.xml
+      - name: Publish separate unsigned handoff prerelease, never Production
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo univcours/app >/dev/null 2>&1; then
+            mkdir -p existing
+            gh release download "$TAG" --repo univcours/app --pattern NovaGrid-Cosmic-Play-UNSIGNED.aab --dir existing
+            echo "$EXPECTED_SHA256  existing/NovaGrid-Cosmic-Play-UNSIGNED.aab" | sha256sum -c
+            echo 'Existing verified unsigned signing handoff reused.'
+          else
+            gh release create "$TAG" source/NovaGrid-Cosmic-Play-UNSIGNED.aab --repo univcours/app --target novagrid-cosmic-edition-20261108 --prerelease --title 'NovaGrid 2000026 unsigned verified signing handoff (NOT FOR PLAY)' --notes 'Source run 46504716343. Exact SHA256 verified. Not signed; NOT a Google Play release. For original NovaGrid upload-key signer only.'
+          fi
+          echo "NOVAGRID_UNSIGNED_STAGED_AND_SHA256_VERIFIED=true" >> "$GITHUB_STEP_SUMMARY"
